@@ -15,6 +15,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -34,8 +35,20 @@ object AppModule {
     fun okHttp(sessionStore: SessionStore): OkHttpClient {
         val auth = Interceptor { chain ->
             val token = runBlocking { sessionStore.token.first() }
-            val request = if (token.isNullOrBlank()) chain.request()
-            else chain.request().newBuilder().header("Authorization", "Bearer $token").build()
+            val apiUrl = runBlocking { sessionStore.apiUrl.first() }
+            val target = (apiUrl.trimEnd('/') + "/").toHttpUrlOrNull()
+            val original = chain.request()
+            val rewritten = if (target == null) original else original.newBuilder()
+                .url(
+                    original.url.newBuilder()
+                        .scheme(target.scheme)
+                        .host(target.host)
+                        .port(target.port)
+                        .build(),
+                )
+                .build()
+            val request = if (token.isNullOrBlank()) rewritten
+            else rewritten.newBuilder().header("Authorization", "Bearer $token").build()
             chain.proceed(request)
         }
         return OkHttpClient.Builder()

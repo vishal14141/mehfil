@@ -17,6 +17,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
@@ -67,13 +74,23 @@ class MainActivity : ComponentActivity() {
             MehfilTheme {
                 val auth: AuthViewModel = hiltViewModel()
                 val state by auth.state.collectAsState()
+                val scope = rememberCoroutineScope()
+                var apiUrl by remember { mutableStateOf(BuildConfig.API_BASE_URL) }
+                LaunchedEffect(Unit) { apiUrl = sessionStore.apiUrl.first() }
                 val nav = rememberNavController()
                 val backStack by nav.currentBackStackEntryAsState()
                 val route = backStack?.destination?.route
                 val tabs = listOf(Routes.Home, Routes.Discover, Routes.Create, Routes.Inbox, Routes.Profile)
                 when {
                     state.loading -> Text("Opening MEHFIL…")
-                    state.user == null -> LoginScreen(state) { uid, email, name -> auth.loginDev(uid, email, name) }
+                    state.user == null -> LoginScreen(
+                        state = state,
+                        apiUrl = apiUrl,
+                        onApiUrlChange = { value ->
+                            apiUrl = value
+                            scope.launch { sessionStore.saveApiUrl(value) }
+                        },
+                    ) { uid, email, name -> auth.loginDev(uid, email, name) }
                     state.needsProfile -> SetupProfileScreen(state.user!!, api) { auth.refresh() }
                     else -> Scaffold(
                         containerColor = Navy,

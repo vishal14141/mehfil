@@ -41,6 +41,14 @@ Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 
 The emulator talks to the backend at `http://10.0.2.2:3847`.
 
+## Test on a phone
+
+1. Download `dist/MEHFIL-debug.apk`.
+2. Install it on the phone and allow installs from the browser or Files app.
+3. Start the backend on a computer that is on the same Wi-Fi as the phone.
+4. On the login screen, set Backend URL to `http://YOUR_COMPUTER_LAN_IP:3847`.
+5. Tap Continue with Google and pick a local Google account.
+
 ## Google login
 
 MEHFIL uses Google accounts only. There is no OTP, phone, SMS, or password login.

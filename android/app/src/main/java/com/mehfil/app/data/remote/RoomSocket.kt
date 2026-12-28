@@ -11,14 +11,14 @@ import javax.inject.Singleton
 class RoomSocket @Inject constructor() {
     private var socket: Socket? = null
 
-    fun connect(token: String) {
+    fun connect(token: String, serverUrl: String = BuildConfig.SOCKET_URL) {
         disconnect()
         val opts = IO.Options.builder()
             .setAuth(mapOf("token" to token))
             .setReconnection(true)
             .setReconnectionAttempts(Int.MAX_VALUE)
             .build()
-        socket = IO.socket(BuildConfig.SOCKET_URL, opts).also { it.connect() }
+        socket = IO.socket(serverUrl, opts).also { it.connect() }
     }
 
     fun on(event: String, listener: (JSONObject) -> Unit) {

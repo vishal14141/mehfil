@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,9 +46,15 @@ import com.mehfil.app.core.designsystem.SoftWhite
 private data class DevGoogleAccount(val uid: String, val email: String, val name: String)
 
 @Composable
-fun LoginScreen(state: AuthState, onDevGoogle: (String, String, String) -> Unit) {
+fun LoginScreen(
+    state: AuthState,
+    apiUrl: String,
+    onApiUrlChange: (String) -> Unit,
+    onDevGoogle: (String, String, String) -> Unit,
+) {
     var picker by remember { mutableStateOf(false) }
     var legal by remember { mutableStateOf<String?>(null) }
+    var backend by remember(apiUrl) { mutableStateOf(apiUrl) }
     val accounts = listOf(
         DevGoogleAccount("google-uid-aarav", "aarav.sharma@gmail.com", "Aarav Sharma"),
         DevGoogleAccount("google-uid-meera", "meera.kapoor@gmail.com", "Meera Kapoor"),
@@ -64,7 +71,18 @@ fun LoginScreen(state: AuthState, onDevGoogle: (String, String, String) -> Unit)
             Text(stringResource(R.string.welcome), style = MaterialTheme.typography.headlineMedium, color = SoftWhite)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.tagline), color = Muted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(24.dp))
+            OutlinedTextField(
+                value = backend,
+                onValueChange = {
+                    backend = it
+                    onApiUrlChange(it)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Backend URL") },
+                supportingText = { Text("Phone: http://YOUR_COMPUTER_IP:3847   Emulator: http://10.0.2.2:3847") },
+            )
+            Spacer(Modifier.height(16.dp))
             GoldButton(stringResource(R.string.continue_google), Modifier.fillMaxWidth(), enabled = !state.loading) {
                 picker = true
             }

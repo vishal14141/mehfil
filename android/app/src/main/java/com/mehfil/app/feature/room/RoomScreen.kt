@@ -96,7 +96,8 @@ fun RoomScreen(
         detail = api.adda(addaId)
         gifts = api.gifts()
         val token = sessionStore.token.first().orEmpty()
-        socket.connect(token)
+        val serverUrl = sessionStore.apiUrl.first()
+        socket.connect(token, serverUrl)
         socket.on("room_snapshot") { json ->
             online = json.optInt("online")
             announcement = json.optString("announcement")

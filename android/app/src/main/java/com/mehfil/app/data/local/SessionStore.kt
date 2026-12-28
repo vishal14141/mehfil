@@ -15,10 +15,18 @@ private val Context.dataStore by preferencesDataStore("mehfil_session")
 @Singleton
 class SessionStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val tokenKey = stringPreferencesKey("token")
+    private val apiUrlKey = stringPreferencesKey("api_url")
     val token: Flow<String?> = context.dataStore.data.map { it[tokenKey] }
+    val apiUrl: Flow<String> = context.dataStore.data.map {
+        it[apiUrlKey]?.ifBlank { null } ?: com.mehfil.app.BuildConfig.API_BASE_URL
+    }
 
     suspend fun save(token: String) {
         context.dataStore.edit { it[tokenKey] = token }
+    }
+
+    suspend fun saveApiUrl(url: String) {
+        context.dataStore.edit { it[apiUrlKey] = url.trim().trimEnd('/') }
     }
 
     suspend fun clear() {
