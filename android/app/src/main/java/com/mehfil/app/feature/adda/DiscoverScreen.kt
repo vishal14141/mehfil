@@ -38,8 +38,9 @@ fun DiscoverScreen(api: MehfilApi, onOpen: (String) -> Unit) {
     var items by remember { mutableStateOf<List<AddaCard>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
 
-    LaunchedEffect(query, sort, visibility, category, country, language) {
+    LaunchedEffect(query, sort, visibility, category, country, language, reload) {
         loading = true
         error = null
         runCatching {
@@ -62,7 +63,7 @@ fun DiscoverScreen(api: MehfilApi, onOpen: (String) -> Unit) {
         }
         when {
             loading -> LoadingState()
-            error != null -> ErrorState(error ?: "Search failed") { loading = true }
+            error != null -> ErrorState(error ?: "Search failed") { reload += 1 }
             items.isEmpty() -> EmptyState("No Adda found", "Try another name, ID, or filter.")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 96.dp, top = 8.dp)) {
                 items(items, key = { it.id }) { AddaCardView(it) { onOpen(it.id) } }

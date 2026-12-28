@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mehfil.app.core.designsystem.AppTopBar
 import com.mehfil.app.core.designsystem.Avatar
 import com.mehfil.app.core.designsystem.Gold
 import com.mehfil.app.core.designsystem.GoldButton
@@ -50,7 +51,7 @@ fun ProfileScreen(user: SessionUser, onEdit: () -> Unit, onEffects: () -> Unit, 
 }
 
 @Composable
-fun EditProfileScreen(user: SessionUser, api: MehfilApi, onSaved: () -> Unit) {
+fun EditProfileScreen(user: SessionUser, api: MehfilApi, onSaved: () -> Unit, onBack: (() -> Unit)? = null) {
     var username by remember { mutableStateOf(user.username) }
     var country by remember { mutableStateOf(user.country) }
     var bio by remember { mutableStateOf(user.bio) }
@@ -58,7 +59,7 @@ fun EditProfileScreen(user: SessionUser, api: MehfilApi, onSaved: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Edit Profile")
+        AppTopBar("Edit Profile", onBack)
         OutlinedTextField(username, { username = it }, Modifier.fillMaxWidth(), label = { Text("Username") })
         OutlinedTextField(photo, { photo = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Profile Picture URL") })
         OutlinedTextField(country, { country = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Country") })
@@ -80,11 +81,12 @@ fun SetupProfileScreen(user: SessionUser, api: MehfilApi, onDone: () -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(api: MehfilApi) {
+fun SettingsScreen(api: MehfilApi, onBack: () -> Unit = {}) {
     var friendRequests by remember { mutableStateOf(true) }
     var gifts by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
+        AppTopBar("Settings", onBack)
         Text("Notification preferences")
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text("Friend requests", Modifier.weight(1f))

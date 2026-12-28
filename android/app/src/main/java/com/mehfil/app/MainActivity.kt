@@ -133,28 +133,28 @@ class MainActivity : ComponentActivity() {
                                     onLogout = { auth.logout() },
                                 )
                             }
-                            composable("edit") { EditProfileScreen(state.user!!, api) { auth.refresh(); nav.popBackStack() } }
-                            composable(Routes.Friends) { FriendsScreen(api) }
-                            composable(Routes.Rewards) { RewardsScreen(api) }
-                            composable(Routes.Vip) { VipScreen(api) }
-                            composable(Routes.Effects) { EffectsScreen(api) }
-                            composable(Routes.Settings) { SettingsScreen(api) }
+                            composable("edit") { EditProfileScreen(state.user!!, api, { auth.refresh(); nav.popBackStack() }, { nav.popBackStack() }) }
+                            composable(Routes.Friends) { FriendsScreen(api) { nav.popBackStack() } }
+                            composable(Routes.Rewards) { RewardsScreen(api) { nav.popBackStack() } }
+                            composable(Routes.Vip) { VipScreen(api) { nav.popBackStack() } }
+                            composable(Routes.Effects) { EffectsScreen(api) { nav.popBackStack() } }
+                            composable(Routes.Settings) { SettingsScreen(api) { nav.popBackStack() } }
                             composable(Routes.Adda, listOf(navArgument("id") { type = NavType.StringType })) {
                                 val id = it.arguments?.getString("id").orEmpty()
-                                AddaDetailScreen(id, api, { nav.navigate(Routes.room(id)) }, { nav.navigate(Routes.manage(id)) }, { nav.navigate(Routes.shop(id)) }, { nav.navigate(Routes.leaderboard(id)) })
+                                AddaDetailScreen(id, api, { nav.popBackStack() }, { nav.navigate(Routes.room(id)) }, { nav.navigate(Routes.manage(id)) }, { nav.navigate(Routes.shop(id)) }, { nav.navigate(Routes.leaderboard(id)) })
                             }
                             composable(Routes.Room, listOf(navArgument("id") { type = NavType.StringType })) {
                                 val id = it.arguments?.getString("id").orEmpty()
                                 RoomScreen(id, state.user!!, api, socket, sessionStore, voice, { nav.popBackStack() }, { nav.navigate(Routes.shop(id)) })
                             }
                             composable(Routes.Manage, listOf(navArgument("id") { type = NavType.StringType })) {
-                                ManageScreen(it.arguments?.getString("id").orEmpty(), api)
+                                ManageScreen(it.arguments?.getString("id").orEmpty(), api) { nav.popBackStack() }
                             }
                             composable(Routes.Shop, listOf(navArgument("id") { type = NavType.StringType })) {
-                                ShopScreen(it.arguments?.getString("id").orEmpty(), api)
+                                ShopScreen(it.arguments?.getString("id").orEmpty(), api) { nav.popBackStack() }
                             }
                             composable(Routes.Leaderboard, listOf(navArgument("id") { type = NavType.StringType })) {
-                                LeaderboardScreen(it.arguments?.getString("id").orEmpty(), api)
+                                LeaderboardScreen(it.arguments?.getString("id").orEmpty(), api) { nav.popBackStack() }
                             }
                         }
                     }

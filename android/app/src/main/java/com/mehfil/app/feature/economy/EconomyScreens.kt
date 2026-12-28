@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mehfil.app.core.designsystem.AppTopBar
 import com.mehfil.app.core.designsystem.EmptyState
 import com.mehfil.app.core.designsystem.Gold
 import com.mehfil.app.core.designsystem.GoldButton
@@ -35,7 +36,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
-fun EffectsScreen(api: MehfilApi) {
+fun EffectsScreen(api: MehfilApi, onBack: () -> Unit = {}) {
     var entry by remember { mutableStateOf<List<EffectItem>>(emptyList()) }
     var chat by remember { mutableStateOf<List<EffectItem>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -45,7 +46,7 @@ fun EffectsScreen(api: MehfilApi) {
         chat = api.chatEffects()
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
-        item { Text("Entry & Chat Effects", color = Gold) }
+        item { AppTopBar("Effects", onBack) }
         status?.let { item { Text(it, color = Muted) } }
         items(entry) { effect ->
             PremiumCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -88,14 +89,14 @@ fun EffectsScreen(api: MehfilApi) {
 }
 
 @Composable
-fun ShopScreen(addaId: String, api: MehfilApi) {
+fun ShopScreen(addaId: String, api: MehfilApi, onBack: () -> Unit = {}) {
     var products by remember { mutableStateOf<List<ShopProduct>>(emptyList()) }
     var confirm by remember { mutableStateOf<ShopProduct?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { products = api.shop() }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
-        item { Text("Adda Shop", color = Gold) }
+        item { AppTopBar("Adda Shop", onBack) }
         status?.let { item { Text(it) } }
         items(products) { product ->
             PremiumCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -127,13 +128,13 @@ fun ShopScreen(addaId: String, api: MehfilApi) {
 }
 
 @Composable
-fun LeaderboardScreen(addaId: String, api: MehfilApi) {
+fun LeaderboardScreen(addaId: String, api: MehfilApi, onBack: () -> Unit = {}) {
     var tab by remember { mutableIntStateOf(0) }
     val periods = listOf("daily", "weekly", "monthly")
     var data by remember { mutableStateOf<LeaderboardResponse?>(null) }
     LaunchedEffect(tab) { data = api.leaderboard(addaId, periods[tab]) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Adda Leaderboard", color = Gold)
+        AppTopBar("Leaderboard", onBack)
         TabRow(tab) { periods.forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(label.replaceFirstChar { it.uppercase() }) }) } }
         val rows = data?.items.orEmpty()
         if (rows.isEmpty()) EmptyState("No rankings yet", "Gift earnings from the backend will appear here.")
@@ -148,13 +149,13 @@ fun LeaderboardScreen(addaId: String, api: MehfilApi) {
 }
 
 @Composable
-fun VipScreen(api: MehfilApi) {
+fun VipScreen(api: MehfilApi, onBack: () -> Unit = {}) {
     var plans by remember { mutableStateOf<List<VipPlan>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { plans = api.vip() }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
-        item { Text("VIP Membership", color = Gold) }
+        item { AppTopBar("VIP", onBack) }
         status?.let { item { Text(it) } }
         items(plans) { plan ->
             PremiumCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -173,7 +174,7 @@ fun VipScreen(api: MehfilApi) {
 }
 
 @Composable
-fun RewardsScreen(api: MehfilApi) {
+fun RewardsScreen(api: MehfilApi, onBack: () -> Unit = {}) {
     var status by remember { mutableStateOf("Loading rewards…") }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -181,7 +182,7 @@ fun RewardsScreen(api: MehfilApi) {
         status = if (rewards["claimedToday"] == true) "Today’s reward is already claimed." else "Daily reward ready."
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Daily Rewards", color = Gold)
+        AppTopBar("Daily Rewards", onBack)
         Text(status, color = Muted, modifier = Modifier.padding(vertical = 12.dp))
         GoldButton("Claim today’s reward", Modifier.fillMaxWidth()) {
             scope.launch {
@@ -192,12 +193,12 @@ fun RewardsScreen(api: MehfilApi) {
 }
 
 @Composable
-fun ManageScreen(addaId: String, api: MehfilApi) {
+fun ManageScreen(addaId: String, api: MehfilApi, onBack: () -> Unit = {}) {
     var announcement by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Adda Management", color = Gold)
+        AppTopBar("Manage Adda", onBack)
         androidx.compose.material3.OutlinedTextField(announcement, { announcement = it }, Modifier.fillMaxWidth(), label = { Text("Room announcement") })
         GoldButton("Save announcement", Modifier.fillMaxWidth().padding(top = 8.dp)) {
             scope.launch {

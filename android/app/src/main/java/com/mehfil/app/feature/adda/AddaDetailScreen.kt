@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.mehfil.app.core.designsystem.AppTopBar
 import com.mehfil.app.core.designsystem.ErrorState
 import com.mehfil.app.core.designsystem.GoldButton
 import com.mehfil.app.core.designsystem.LoadingState
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 fun AddaDetailScreen(
     id: String,
     api: MehfilApi,
+    onBack: () -> Unit,
     onEnter: (String) -> Unit,
     onManage: (String) -> Unit,
     onShop: (String) -> Unit,
@@ -56,7 +58,7 @@ fun AddaDetailScreen(
         else -> {
             val adda = detail!!
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Text(adda.name)
+                AppTopBar(adda.name, onBack)
                 Text("ID ${adda.addaId}  ·  ${adda.ownerName}  ·  ${if (adda.isPrivate) "Private" else "Public"}", color = Muted)
                 PremiumCard(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                     Text(adda.description.ifBlank { "A live MEHFIL gathering." })

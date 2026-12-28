@@ -111,6 +111,8 @@ export class AddaService {
       isPrivate: Boolean(body.isPrivate),
       passwordHash: body.password ? await bcrypt.hash(String(body.password), 10) : null,
       capacity: Math.min(500, Math.max(8, Number(body.capacity) || 50)),
+      micCapacity: 8,
+      unlockedMicSlots: 4,
       ownerId: userId,
       isFeatured: false,
       isTrending: false,
@@ -141,14 +143,15 @@ export class AddaService {
       where: { addaId: adda.id, userId },
     });
     if (banned) throw new ForbiddenException('You are banned from this Adda');
-    if (adda.passwordHash) {
+    const existingMember = await this.dataSource.getRepository(AddaMemberEntity).findOne({
+      where: { addaId: adda.id, userId },
+    });
+    if (adda.passwordHash && !existingMember) {
       const ok = password ? await bcrypt.compare(password, adda.passwordHash) : false;
       if (!ok) throw new ForbiddenException('Incorrect Adda password');
     }
     if (adda.isPrivate) {
-      const member = await this.dataSource.getRepository(AddaMemberEntity).findOne({
-        where: { addaId: adda.id, userId },
-      });
+      const member = existingMember;
       if (!member) {
         const request = await this.dataSource.getRepository(AddaJoinRequestEntity).findOne({
           where: { addaId: adda.id, userId },
