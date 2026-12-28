@@ -26,7 +26,7 @@ export type RoomRuntime = {
 const STAFF = new Set(['owner', 'admin', 'moderator']);
 
 export function createSlots(unlocked: number, capacity: number): MicSlot[] {
-  const size = Math.min(12, Math.max(4, capacity || 8));
+  const size = Math.min(15, Math.max(4, capacity || 15));
   const open = Math.min(size, Math.max(0, unlocked));
   return Array.from({ length: size }, (_, index) => ({
     index,

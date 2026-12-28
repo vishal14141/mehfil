@@ -107,8 +107,8 @@ CREATE TABLE IF NOT EXISTS addas (
     is_private BOOLEAN NOT NULL DEFAULT false,
     password_hash TEXT,
     capacity INT NOT NULL DEFAULT 50 CHECK (capacity BETWEEN 8 AND 500),
-    mic_capacity INT NOT NULL DEFAULT 8 CHECK (mic_capacity BETWEEN 4 AND 12),
-    unlocked_mic_slots INT NOT NULL DEFAULT 4 CHECK (unlocked_mic_slots BETWEEN 4 AND 12),
+    mic_capacity INT NOT NULL DEFAULT 15 CHECK (mic_capacity BETWEEN 4 AND 15),
+    unlocked_mic_slots INT NOT NULL DEFAULT 5 CHECK (unlocked_mic_slots BETWEEN 1 AND 15),
     level INT NOT NULL DEFAULT 1,
     is_featured BOOLEAN NOT NULL DEFAULT false,
     is_trending BOOLEAN NOT NULL DEFAULT false,
@@ -389,5 +389,10 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, crea
 CREATE INDEX IF NOT EXISTS idx_friend_requests_to ON friend_requests(to_user_id, status);
 CREATE INDEX IF NOT EXISTS idx_wallet_tx_user ON wallet_transactions(user_id, created_at DESC);
 
-ALTER TABLE addas ALTER COLUMN mic_capacity SET DEFAULT 8;
-UPDATE addas SET mic_capacity = 8 WHERE mic_capacity < 8;
+ALTER TABLE addas DROP CONSTRAINT IF EXISTS addas_mic_capacity_check;
+ALTER TABLE addas DROP CONSTRAINT IF EXISTS addas_unlocked_mic_slots_check;
+ALTER TABLE addas ADD CONSTRAINT addas_mic_capacity_check CHECK (mic_capacity BETWEEN 4 AND 15);
+ALTER TABLE addas ADD CONSTRAINT addas_unlocked_mic_slots_check CHECK (unlocked_mic_slots BETWEEN 1 AND 15);
+ALTER TABLE addas ALTER COLUMN mic_capacity SET DEFAULT 15;
+ALTER TABLE addas ALTER COLUMN unlocked_mic_slots SET DEFAULT 5;
+UPDATE addas SET mic_capacity = 15 WHERE mic_capacity < 15;

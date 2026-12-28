@@ -50,7 +50,7 @@ fun DiscoverScreen(api: MehfilApi, onOpen: (String) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Discover Adda")
+        com.mehfil.app.core.designsystem.ScreenHeader("Discover Adda")
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), label = { Text("Search by name or Adda ID") })
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf("popular", "trending", "new", "featured")) { Chip(it.replaceFirstChar { c -> c.uppercase() }, sort == it) { sort = it } }

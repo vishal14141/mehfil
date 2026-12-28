@@ -11,28 +11,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Typography
 
-val Navy = Color(0xFF070B1A)
-val RoyalBlue = Color(0xFF1B4DFF)
-val ElectricBlue = Color(0xFF00C2FF)
-val Gold = Color(0xFFE8C36A)
-val Purple = Color(0xFF8B5CFF)
-val CardNavy = Color(0xFF12182C)
-val SoftWhite = Color(0xFFF4F1EA)
-val Muted = Color(0xFF9AA3C2)
+val Navy = Color(0xFF0A2A86)
+val RoyalBlue = Color(0xFF1E5BFF)
+val ElectricBlue = Color(0xFF7ED0FF)
+val Gold = Color(0xFFFFB020)
+val Purple = Color(0xFF7A5CFF)
+val CardNavy = Color(0xFF1646C8)
+val SoftWhite = Color(0xFFF7FBFF)
+val Muted = Color(0xFFC5D7FF)
 val Danger = Color(0xFFFF5D73)
+val Orange = Color(0xFFFF9A1F)
+val EquipGreen = Color(0xFF3DDC64)
+val DeepPanel = Color(0xFF0C2478)
+val SeatBlue = Color(0xFF2F74E8)
 
-val MehfilGradient = Brush.verticalGradient(listOf(Color(0xFF10183A), Navy, Color(0xFF1A1030)))
-val GoldGradient = Brush.horizontalGradient(listOf(Gold, Color(0xFFFFE7A3), Gold))
+val MehfilGradient = Brush.verticalGradient(listOf(Color(0xFF1A4FD6), Color(0xFF0C2F96), Color(0xFF081E6E)))
+val GoldGradient = Brush.horizontalGradient(listOf(Orange, Color(0xFFFFD27A), Orange))
 val BlueGradient = Brush.horizontalGradient(listOf(RoyalBlue, ElectricBlue))
 
 private val Colors = darkColorScheme(
     primary = RoyalBlue,
-    secondary = Gold,
+    secondary = Orange,
     tertiary = Purple,
     background = Navy,
     surface = CardNavy,
     onPrimary = Color.White,
-    onSecondary = Navy,
+    onSecondary = Color(0xFF3A2200),
     onBackground = SoftWhite,
     onSurface = SoftWhite,
     error = Danger,

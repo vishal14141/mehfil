@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,12 +56,15 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.mehfil.app.core.designsystem.AppTopBar
 import com.mehfil.app.core.designsystem.CardNavy
 import com.mehfil.app.core.designsystem.Danger
 import com.mehfil.app.core.designsystem.ElectricBlue
 import com.mehfil.app.core.designsystem.Gold
 import com.mehfil.app.core.designsystem.GoldButton
+import com.mehfil.app.core.designsystem.Orange
+import com.mehfil.app.core.designsystem.RoyalBlue
+import com.mehfil.app.core.designsystem.SeatBlue
+import com.mehfil.app.core.designsystem.SoftWhite
 import com.mehfil.app.core.designsystem.Muted
 import com.mehfil.app.core.designsystem.PremiumCard
 import com.mehfil.app.data.local.SessionStore
@@ -134,6 +138,7 @@ fun RoomScreen(
     voice: VoiceEngine,
     onExit: () -> Unit,
     onShop: () -> Unit,
+    onInvite: () -> Unit = {},
 ) {
     var detail by remember { mutableStateOf<AddaDetail?>(null) }
     val messages = remember { mutableStateListOf<ChatLine>() }
@@ -316,140 +321,174 @@ fun RoomScreen(
     }
 
     val adda = detail
-    val display = if (slots.isEmpty()) List(8) { MicUi(it, it >= 4, null, null, false) } else slots.toList()
+    val display = if (slots.isEmpty()) List(15) { MicUi(it, it >= 5, null, null, false) } else slots.toList()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        AppTopBar(adda?.name ?: "Live Adda", onExit)
-        Text(
-            "ID ${adda?.addaId ?: ""}  ·  $online listening  ·  ${role.replaceFirstChar { it.uppercase() }}",
-            color = Muted,
-        )
-        Text(voiceStatus, color = if (voiceStatus.startsWith("Voice") || voiceStatus.contains("denied")) Danger else ElectricBlue)
-        if (announcement.isNotBlank()) {
-            PremiumCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Announcement", color = Gold, fontWeight = FontWeight.Bold)
-                Text(announcement)
+    Box(Modifier.fillMaxSize()) {
+        com.mehfil.app.core.designsystem.RoomBackdrop()
+        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0xE6102868)).padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B4ED6)).border(2.dp, Orange, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Text((adda?.name ?: "M").take(1), color = Color(0xFFFFE08A), fontWeight = FontWeight.Black)
+                    }
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(adda?.name ?: "Live Adda", color = Color(0xFFFFE08A), fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("ID: ${adda?.addaId ?: ""}", color = SoftWhite)
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                RoomIcon("Shop", onShop)
+                RoomIcon("People") { membersOpen = true }
+                RoomIcon("Exit", onExit)
             }
-        }
-        entry?.let { effect ->
-            val composition by rememberLottieComposition(LottieCompositionSpec.Asset("lottie/entry_royal.json"))
-            val progress by animateLottieCompositionAsState(composition)
-            LottieAnimation(composition, progress = { progress }, modifier = Modifier.fillMaxWidth().height(72.dp))
-            LaunchedEffect(progress) { if (progress == 1f) entry = null }
-            Text("Entry · $effect", color = Gold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        }
-        Spacer(Modifier.height(8.dp))
-        display.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { slot ->
-                    MicSeat(slot, slot.userId == user.id, Modifier.weight(1f)) {
-                        when {
-                            slot.locked && admin -> socket.emit("mic_unlock", JSONObject().put("addaId", addaId))
-                            slot.userId == user.id -> {
-                                val next = !(mine?.muted ?: false)
-                                voice.setMuted(next)
-                                socket.emit(if (next) "mic_muted" else "mic_unmuted", JSONObject().put("addaId", addaId).put("muted", next))
-                                voiceStatus = voice.status
-                            }
-                            slot.userId == null && !slot.locked && !onMic -> {
-                                socket.emit("mic_request", JSONObject().put("addaId", addaId))
-                                if (!staff) micPending = true
+            Text("$online listening  ·  ${role.replaceFirstChar { it.uppercase() }}  ·  $voiceStatus", color = Color.White, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFFFC14D)), contentAlignment = Alignment.Center) {
+                    Text("i", color = Color(0xFF5A3200), fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFC14D)).clickable { giftOpen = true }.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    Text("Gift ME", color = Color(0xFF5A3200), fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White).clickable(onClick = onInvite).padding(6.dp)) {
+                    Text("+", color = Color(0xFF1B4ED6), fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(6.dp))
+                com.mehfil.app.core.designsystem.Avatar(user.photoUrl, user.username, 36)
+            }
+            entry?.let { effect ->
+                val composition by rememberLottieComposition(LottieCompositionSpec.Asset("lottie/entry_royal.json"))
+                val progress by animateLottieCompositionAsState(composition)
+                LottieAnimation(composition, progress = { progress }, modifier = Modifier.fillMaxWidth().height(56.dp))
+                LaunchedEffect(progress) { if (progress == 1f) entry = null }
+                Text("Entry · $effect", color = Gold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(8.dp))
+            display.chunked(5).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { slot ->
+                        MicSeat(slot, slot.userId == user.id, Modifier.weight(1f)) {
+                            when {
+                                slot.locked && admin -> socket.emit("mic_unlock", JSONObject().put("addaId", addaId))
+                                slot.userId == user.id -> {
+                                    val next = !(mine?.muted ?: false)
+                                    voice.setMuted(next)
+                                    socket.emit(if (next) "mic_muted" else "mic_unmuted", JSONObject().put("addaId", addaId).put("muted", next))
+                                    voiceStatus = voice.status
+                                }
+                                slot.userId == null && !slot.locked && !onMic -> {
+                                    socket.emit("mic_request", JSONObject().put("addaId", addaId))
+                                    if (!staff) micPending = true
+                                }
                             }
                         }
                     }
-                }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-        if (staff && requests.isNotEmpty()) {
-            Text("Microphone requests", color = Gold, modifier = Modifier.padding(top = 8.dp), fontWeight = FontWeight.SemiBold)
-            requests.forEach { request ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(request.username, Modifier.weight(1f))
-                    TextButton(onClick = {
-                        socket.emit("mic_accepted", JSONObject().put("addaId", addaId).put("userId", request.userId))
-                    }) { Text("Accept") }
-                    TextButton(onClick = {
-                        socket.emit("mic_rejected", JSONObject().put("addaId", addaId).put("userId", request.userId))
-                    }) { Text("Decline") }
+                    repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-        } else if (micPending && !onMic) {
-            Text("Waiting for the host to give you the mic", color = Muted, modifier = Modifier.padding(top = 8.dp))
-        }
-        notice?.let {
-            Text(it, color = Danger, modifier = Modifier.padding(top = 4.dp))
-        }
-        LazyColumn(state = listState, modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
-            items(messages, key = { it.id }) { line ->
-                if (line.system) {
-                    Text(line.body, color = Muted, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), textAlign = TextAlign.Center)
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = if (line.mine) Arrangement.End else Arrangement.Start) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth(0.82f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (line.mine) Color(0xFF1B4DFF) else CardNavy)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            if (!line.mine) Text(line.author, color = Gold, fontWeight = FontWeight.SemiBold)
-                            Text(line.body, color = Color.White)
-                        }
+            if (staff && requests.isNotEmpty()) {
+                Text("Microphone requests", color = Gold, modifier = Modifier.padding(top = 6.dp), fontWeight = FontWeight.SemiBold)
+                requests.forEach { request ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(request.username, Modifier.weight(1f), color = Color.White)
+                        TextButton(onClick = {
+                            socket.emit("mic_accepted", JSONObject().put("addaId", addaId).put("userId", request.userId))
+                        }) { Text("Accept") }
+                        TextButton(onClick = {
+                            socket.emit("mic_rejected", JSONObject().put("addaId", addaId).put("userId", request.userId))
+                        }) { Text("Decline") }
                     }
                 }
+            } else if (micPending && !onMic) {
+                Text("Waiting for the host to give you the mic", color = Color.White, modifier = Modifier.padding(top = 4.dp))
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            GoldButton(
-                when {
-                    onMic -> "Leave mic"
-                    micPending -> "Requested"
-                    else -> "Request mic"
-                },
-                Modifier.weight(1f),
-                enabled = onMic || !micPending,
+            notice?.let { Text(it, color = Danger, modifier = Modifier.padding(top = 4.dp)) }
+            Column(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xF2FFFFFF)).border(2.dp, Color(0xFF8FBEFF), RoundedCornerShape(14.dp)).padding(12.dp),
             ) {
-                if (onMic) {
-                    socket.emit("mic_leave", JSONObject().put("addaId", addaId))
-                } else {
-                    socket.emit("mic_request", JSONObject().put("addaId", addaId))
-                    if (!staff) micPending = true
+                Text("ANNOUNCEMENT", color = Color(0xFF1B4ED6), fontWeight = FontWeight.Black)
+                Text("Welcome To Adda!", color = Color(0xFF16325C), modifier = Modifier.padding(top = 2.dp))
+                Text("OWNER. ${adda?.ownerName ?: "Host"}", color = Color(0xFF16325C), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                Text(announcement.ifBlank { "Treat others kindly and keep it fun." }, color = Color(0xFF16325C), modifier = Modifier.padding(top = 4.dp))
+                Text("ADDA GUIDELINES: TREAT OTHERS KINDLY & REPORT MISCONDUCT TO KEEP IT FUN FOR ALL", color = Color(0xFF3D5A80), modifier = Modifier.padding(top = 6.dp))
+            }
+            LazyColumn(state = listState, modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
+                items(messages, key = { it.id }) { line ->
+                    if (line.system) {
+                        Text(line.body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), textAlign = TextAlign.Center)
+                    } else {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = if (line.mine) Arrangement.End else Arrangement.Start) {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth(0.82f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (line.mine) Color(0xCC1B4DFF) else Color(0xCC102868))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                if (!line.mine) Text(line.author, color = Gold, fontWeight = FontWeight.SemiBold)
+                                Text(line.body, color = Color.White)
+                            }
+                        }
+                    }
                 }
             }
-            GoldButton(if (mine?.muted == true || voice.muted) "Unmute" else "Mute", Modifier.weight(1f), enabled = onMic) {
-                val next = !(mine?.muted ?: voice.muted)
-                voice.setMuted(next)
-                socket.emit(if (next) "mic_muted" else "mic_unmuted", JSONObject().put("addaId", addaId).put("muted", next))
-                voiceStatus = voice.status
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(text, { text = it }, Modifier.weight(1f), label = { Text("Message") }, singleLine = true)
-            Spacer(Modifier.width(8.dp))
-            TextButton(onClick = {
-                if (text.isNotBlank()) {
-                    socket.emit("send_message", JSONObject().put("addaId", addaId).put("text", text.trim()).put("eventId", UUID.randomUUID().toString()))
-                    text = ""
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GoldButton(
+                    when {
+                        onMic -> "Leave mic"
+                        micPending -> "Requested"
+                        else -> "Request mic"
+                    },
+                    Modifier.weight(1f),
+                    enabled = onMic || !micPending,
+                ) {
+                    if (onMic) socket.emit("mic_leave", JSONObject().put("addaId", addaId))
+                    else {
+                        socket.emit("mic_request", JSONObject().put("addaId", addaId))
+                        if (!staff) micPending = true
+                    }
                 }
-            }) { Text("Send", color = Gold, fontWeight = FontWeight.Bold) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = { giftOpen = true }) {
-                Icon(Icons.Filled.CardGiftcard, contentDescription = "Gifts", tint = Gold)
-                Text("Gifts", color = Gold)
+                GoldButton(if (mine?.muted == true || voice.muted) "Unmute" else "Mute", Modifier.weight(1f), enabled = onMic) {
+                    val next = !(mine?.muted ?: voice.muted)
+                    voice.setMuted(next)
+                    socket.emit(if (next) "mic_muted" else "mic_unmuted", JSONObject().put("addaId", addaId).put("muted", next))
+                    voiceStatus = voice.status
+                }
             }
-            TextButton(onClick = { membersOpen = true }) {
-                Icon(Icons.Filled.People, contentDescription = "Members", tint = Gold)
-                Text("Members", color = Gold)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xCC102868)), contentAlignment = Alignment.Center) {
+                    Text(if (voice.muted) "Mute" else "Mic", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(6.dp))
+                OutlinedTextField(
+                    text,
+                    { text = it },
+                    Modifier.weight(1f),
+                    placeholder = { Text("Write a message…") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape).background(RoyalBlue).clickable {
+                        if (text.isNotBlank()) {
+                            socket.emit("send_message", JSONObject().put("addaId", addaId).put("text", text.trim()).put("eventId", UUID.randomUUID().toString()))
+                            text = ""
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { Text("➤", color = Color.White, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.width(6.dp))
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFFF4D8D)).clickable { giftOpen = true }, contentAlignment = Alignment.Center) {
+                    Text("Gift", color = Color.White, fontWeight = FontWeight.Bold)
+                }
             }
             if (staff) {
-                TextButton(onClick = { announcementDraft = announcement; announceOpen = true }) {
-                    Icon(Icons.Outlined.Campaign, contentDescription = "Announcement", tint = Gold)
-                    Text("Announce", color = Gold)
-                }
+                TextButton(onClick = { announcementDraft = announcement; announceOpen = true }) { Text("Edit announcement", color = Color(0xFFFFE08A)) }
             }
-            TextButton(onClick = onShop) { Text("Shop", color = Gold) }
         }
     }
 
@@ -544,42 +583,45 @@ fun RoomScreen(
 }
 
 @Composable
-private fun MicSeat(slot: MicUi, self: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val ring = when {
-        slot.locked -> Color.DarkGray
-        slot.userId != null && !slot.muted -> ElectricBlue
-        slot.userId != null -> Danger
-        else -> Gold.copy(alpha = 0.45f)
+private fun RoomIcon(label: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 3.dp)) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF1E5BFF)).border(1.dp, Color(0xFFB9D6FF), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Text(label.take(1), color = Color.White, fontWeight = FontWeight.Black) }
     }
-    Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+}
+
+@Composable
+private fun MicSeat(slot: MicUi, self: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
-                .size(62.dp)
-                .clip(CircleShape)
-                .background(CardNavy)
-                .border(2.dp, ring, CircleShape)
+                .size(54.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (slot.userId != null) Color(0xFFD7ECFF) else Color(0xFFB9DCFF))
+                .border(2.dp, if (slot.userId != null && !slot.muted) Color.White else Color(0xFFE7F4FF), RoundedCornerShape(14.dp))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                slot.locked -> Icon(Icons.Filled.Lock, contentDescription = "Locked seat", tint = Muted)
-                slot.userId == null -> Icon(Icons.Filled.Mic, contentDescription = "Empty seat", tint = Gold)
+                slot.locked -> Icon(Icons.Filled.Lock, contentDescription = "Locked seat", tint = Color(0xFFFFC107))
+                slot.userId == null -> Icon(Icons.Filled.Mic, contentDescription = "Empty seat", tint = Color.White)
                 slot.muted -> Icon(Icons.Filled.MicOff, contentDescription = "Muted", tint = Danger)
-                else -> Text((slot.username ?: "M").take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                else -> Text((slot.username ?: "M").take(1).uppercase(), color = Color(0xFF16325C), fontWeight = FontWeight.Bold)
             }
         }
         Text(
             when {
-                slot.locked -> "Locked"
-                slot.userId == null -> "Seat ${slot.index + 1}"
-                self -> "You"
-                else -> slot.username ?: "Speaker"
+                slot.userId != null && self -> "You"
+                slot.userId != null -> slot.username ?: "Speaker"
+                else -> "${slot.index + 1}"
             },
-            color = Muted,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

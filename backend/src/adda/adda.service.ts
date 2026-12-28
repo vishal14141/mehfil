@@ -111,8 +111,8 @@ export class AddaService {
       isPrivate: Boolean(body.isPrivate),
       passwordHash: body.password ? await bcrypt.hash(String(body.password), 10) : null,
       capacity: Math.min(500, Math.max(8, Number(body.capacity) || 50)),
-      micCapacity: 8,
-      unlockedMicSlots: 4,
+      micCapacity: 15,
+      unlockedMicSlots: 5,
       ownerId: userId,
       isFeatured: false,
       isTrending: false,
@@ -211,7 +211,7 @@ export class AddaService {
     if (patch.category) adda.category = patch.category;
     if (patch.isPrivate !== undefined) adda.isPrivate = Boolean(patch.isPrivate);
     if (patch.capacity) adda.capacity = Math.min(500, Math.max(8, Number(patch.capacity)));
-    if (patch.micCapacity) adda.micCapacity = Math.min(12, Math.max(4, Number(patch.micCapacity)));
+    if (patch.micCapacity) adda.micCapacity = Math.min(15, Math.max(4, Number(patch.micCapacity)));
     if (patch.announcement !== undefined) adda.announcement = String(patch.announcement).slice(0, 280);
     if (patch.password) adda.passwordHash = await bcrypt.hash(String(patch.password), 10);
     if (patch.clearPassword) adda.passwordHash = null;

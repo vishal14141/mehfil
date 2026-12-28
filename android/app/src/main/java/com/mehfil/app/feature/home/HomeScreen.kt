@@ -27,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mehfil.app.core.designsystem.AddaCardView
+import com.mehfil.app.core.designsystem.CurrencyBar
 import com.mehfil.app.core.designsystem.Avatar
 import com.mehfil.app.core.designsystem.EmptyState
 import com.mehfil.app.core.designsystem.ErrorState
@@ -80,9 +82,10 @@ fun HomeScreen(
         error != null -> ErrorState(error ?: "Could not load home") { load() }
         else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
+                CurrencyBar(user.wallet.diamonds, user.wallet.coins, Modifier.padding(top = 12.dp))
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("MEHFIL", color = Gold, style = MaterialTheme.typography.headlineMedium)
+                        Text("MEHFIL", color = Color(0xFFFFE08A), style = MaterialTheme.typography.headlineMedium)
                         Text("Tonight’s adda is live", color = Muted)
                     }
                     IconButton(onClick = onInbox) { Icon(Icons.Outlined.Notifications, contentDescription = "Notifications", tint = Gold) }

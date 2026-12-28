@@ -69,8 +69,8 @@ export class AddaEntity {
   @Column({ name: 'is_private', default: false }) isPrivate: boolean;
   @Column({ name: 'password_hash', type: 'text', nullable: true }) passwordHash: string | null;
   @Column({ default: 50 }) capacity: number;
-  @Column({ name: 'mic_capacity', default: 8 }) micCapacity: number;
-  @Column({ name: 'unlocked_mic_slots', default: 4 }) unlockedMicSlots: number;
+  @Column({ name: 'mic_capacity', default: 15 }) micCapacity: number;
+  @Column({ name: 'unlocked_mic_slots', default: 5 }) unlockedMicSlots: number;
   @Column({ default: 1 }) level: number;
   @Column({ name: 'is_featured', default: false }) isFeatured: boolean;
   @Column({ name: 'is_trending', default: false }) isTrending: boolean;

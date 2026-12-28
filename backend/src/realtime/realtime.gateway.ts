@@ -62,7 +62,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       await this.addas.join(user.id, adda.id, body.password);
       const role = await this.addas.roleOf(adda.id, user.id);
       const room = this.ensureRoom(adda.id, adda.unlockedMicSlots, adda.micCapacity);
-      if (room.slots.length !== Math.min(12, Math.max(4, adda.micCapacity || 8))) {
+      if (room.slots.length !== Math.min(15, Math.max(4, adda.micCapacity || 15))) {
         resizeSlots(room, adda.unlockedMicSlots, adda.micCapacity);
       }
       room.members.set(user.id, {
@@ -442,7 +442,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   private ensureRoom(addaId: string, unlocked: number, capacity: number) {
     let room = this.rooms.get(addaId);
     if (!room) {
-      room = { addaId, members: new Map(), slots: createSlots(unlocked || 4, capacity || 8), requests: [] };
+      room = { addaId, members: new Map(), slots: createSlots(unlocked || 5, capacity || 15), requests: [] };
       this.rooms.set(addaId, room);
     }
     return room;
