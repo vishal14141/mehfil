@@ -4,17 +4,17 @@ function room(): RoomRuntime {
   return {
     addaId: 'adda',
     members: new Map(),
-    slots: createSlots(4, 8),
+    slots: createSlots(5, 15),
     requests: [],
   };
 }
 
 describe('room mic seats', () => {
   it('opens the first seats and locks the rest', () => {
-    const slots = createSlots(4, 8);
-    expect(slots).toHaveLength(8);
-    expect(slots.filter((slot) => !slot.locked)).toHaveLength(4);
-    expect(slots[4].locked).toBe(true);
+    const slots = createSlots(5, 15);
+    expect(slots).toHaveLength(15);
+    expect(slots.filter((slot) => !slot.locked)).toHaveLength(5);
+    expect(slots[5].locked).toBe(true);
   });
 
   it('seats a speaker, mutes them, and frees the seat', () => {

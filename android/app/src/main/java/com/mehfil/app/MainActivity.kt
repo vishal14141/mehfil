@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -96,7 +97,7 @@ class MainActivity : ComponentActivity() {
                         containerColor = Navy,
                         bottomBar = {
                             if (route in tabs) {
-                                NavigationBar(containerColor = Navy) {
+                                NavigationBar(containerColor = Color(0xFF071E66)) {
                                     NavigationBarItem(route == Routes.Home, { nav.navigate(Routes.Home) }, { Icon(Icons.Outlined.Home, null) }, label = { Text("Home") })
                                     NavigationBarItem(route == Routes.Discover, { nav.navigate(Routes.Discover) }, { Icon(Icons.Outlined.Explore, null) }, label = { Text("Discover") })
                                     NavigationBarItem(route == Routes.Create, { nav.navigate(Routes.Create) }, { Icon(Icons.Outlined.AddCircle, null) }, label = { Text("Create") })
@@ -121,11 +122,12 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             composable(Routes.Discover) { DiscoverScreen(api) { nav.navigate(Routes.adda(it)) } }
-                            composable(Routes.Create) { CreateAddaScreen(api) { nav.navigate(Routes.adda(it)) } }
+                            composable(Routes.Create) { CreateAddaScreen(api, onBack = { nav.navigate(Routes.Home) }) { nav.navigate(Routes.adda(it)) } }
                             composable(Routes.Inbox) { InboxScreen(api) { nav.navigate(Routes.adda(it)) } }
                             composable(Routes.Profile) {
                                 ProfileScreen(
                                     user = state.user!!,
+                                    api = api,
                                     onEdit = { nav.navigate("edit") },
                                     onEffects = { nav.navigate(Routes.Effects) },
                                     onFriends = { nav.navigate(Routes.Friends) },
@@ -135,6 +137,9 @@ class MainActivity : ComponentActivity() {
                             }
                             composable("edit") { EditProfileScreen(state.user!!, api, { auth.refresh(); nav.popBackStack() }, { nav.popBackStack() }) }
                             composable(Routes.Friends) { FriendsScreen(api) { nav.popBackStack() } }
+                            composable("invite/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
+                                FriendsScreen(api, addaId = it.arguments?.getString("id")) { nav.popBackStack() }
+                            }
                             composable(Routes.Rewards) { RewardsScreen(api) { nav.popBackStack() } }
                             composable(Routes.Vip) { VipScreen(api) { nav.popBackStack() } }
                             composable(Routes.Effects) { EffectsScreen(api) { nav.popBackStack() } }
@@ -145,7 +150,7 @@ class MainActivity : ComponentActivity() {
                             }
                             composable(Routes.Room, listOf(navArgument("id") { type = NavType.StringType })) {
                                 val id = it.arguments?.getString("id").orEmpty()
-                                RoomScreen(id, state.user!!, api, socket, sessionStore, voice, { nav.popBackStack() }, { nav.navigate(Routes.shop(id)) })
+                                RoomScreen(id, state.user!!, api, socket, sessionStore, voice, { nav.popBackStack() }, { nav.navigate(Routes.shop(id)) }, { nav.navigate("invite/$id") })
                             }
                             composable(Routes.Manage, listOf(navArgument("id") { type = NavType.StringType })) {
                                 ManageScreen(it.arguments?.getString("id").orEmpty(), api) { nav.popBackStack() }

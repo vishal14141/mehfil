@@ -66,7 +66,7 @@ fun LoginScreen(
                 Text("M", color = Navy, fontSize = 42.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(20.dp))
-            Text("MEHFIL", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
+            com.mehfil.app.core.designsystem.RibbonTitle("MEHFIL")
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.welcome), style = MaterialTheme.typography.headlineMedium, color = SoftWhite)
             Spacer(Modifier.height(8.dp))
