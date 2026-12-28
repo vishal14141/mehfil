@@ -217,7 +217,11 @@ fun RoomScreen(
     }
 
     LaunchedEffect(addaId) {
-        runCatching { detail = api.adda(addaId) }.onSuccess { role = it?.role ?: role; announcement = it?.announcement.orEmpty() }
+        runCatching { api.adda(addaId) }.onSuccess { loaded ->
+            detail = loaded
+            role = loaded.role.ifBlank { role }
+            announcement = loaded.announcement
+        }
         runCatching { gifts = api.gifts() }
         voice.onStatus = { voiceStatus = it }
         voice.bind(user.id) { event, payload ->
