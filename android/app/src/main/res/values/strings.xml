@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">MEHFIL</string>
+    <string name="welcome">Welcome to MEHFIL</string>
+    <string name="tagline">A premium adda for live conversation, gifts, and late-night company.</string>
+    <string name="continue_google">Continue with Google</string>
+    <string name="privacy">Privacy Policy</string>
+    <string name="terms">Terms &amp; Conditions</string>
+</resources>

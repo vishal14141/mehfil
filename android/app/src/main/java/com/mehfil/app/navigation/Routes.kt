@@ -1,0 +1,26 @@
+package com.mehfil.app.navigation
+
+object Routes {
+    const val Login = "login"
+    const val Setup = "setup"
+    const val Home = "home"
+    const val Discover = "discover"
+    const val Create = "create"
+    const val Inbox = "inbox"
+    const val Profile = "profile"
+    const val Friends = "friends"
+    const val Rewards = "rewards"
+    const val Vip = "vip"
+    const val Effects = "effects"
+    const val Settings = "settings"
+    const val Adda = "adda/{id}"
+    const val Room = "room/{id}"
+    const val Manage = "manage/{id}"
+    const val Shop = "shop/{id}"
+    const val Leaderboard = "leaderboard/{id}"
+    fun adda(id: String) = "adda/$id"
+    fun room(id: String) = "room/$id"
+    fun manage(id: String) = "manage/$id"
+    fun shop(id: String) = "shop/$id"
+    fun leaderboard(id: String) = "leaderboard/$id"
+}

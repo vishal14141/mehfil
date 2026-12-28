@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+backend/node_modules/
+backend/dist/
+backend/coverage/
+*.jks
+.DS_Store
+android/app/mehfil-release.jks
