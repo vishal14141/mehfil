@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mehfil.app.core.designsystem.AppTopBar
 import com.mehfil.app.core.designsystem.EmptyState
 import com.mehfil.app.core.designsystem.GoldButton
 import com.mehfil.app.core.designsystem.Muted
@@ -33,14 +34,14 @@ import com.mehfil.app.domain.model.SessionUser
 import kotlinx.coroutines.launch
 
 @Composable
-fun FriendsScreen(api: MehfilApi) {
+fun FriendsScreen(api: MehfilApi, onBack: () -> Unit = {}) {
     var query by remember { mutableStateOf("") }
     var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
     var results by remember { mutableStateOf<List<SessionUser>>(emptyList()) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { friends = api.friends() }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Friends")
+        AppTopBar("Friends", onBack)
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search friends") })
         GoldButton("Search", Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             scope.launch { results = api.searchUsers(query) }
