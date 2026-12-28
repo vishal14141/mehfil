@@ -53,7 +53,13 @@ class AuthViewModel @Inject constructor(
                     val me = repo.api.me()
                     _state.value = AuthState(loading = false, user = me, needsProfile = it.created)
                 }
-                .onFailure { _state.value = AuthState(loading = false, error = it.message ?: "Google sign-in failed") }
+                .onFailure {
+                    val url = sessionStore.apiUrl.first()
+                    _state.value = AuthState(
+                        loading = false,
+                        error = "Could not reach $url. Start the backend on your Mac, keep both devices on the same Wi-Fi, and open $url/health in the phone browser.",
+                    )
+                }
         }
     }
 

@@ -80,7 +80,7 @@ fun LoginScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Backend URL") },
-                supportingText = { Text("Phone: http://YOUR_COMPUTER_IP:3847   Emulator: http://10.0.2.2:3847") },
+                supportingText = { Text("Example: 192.168.1.10 or http://192.168.1.10:3847") },
             )
             Spacer(Modifier.height(16.dp))
             GoldButton(stringResource(R.string.continue_google), Modifier.fillMaxWidth(), enabled = !state.loading) {

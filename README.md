@@ -49,6 +49,15 @@ The emulator talks to the backend at `http://10.0.2.2:3847`.
 4. On the login screen, set Backend URL to `http://YOUR_COMPUTER_LAN_IP:3847`.
 5. Tap Continue with Google and pick a local Google account.
 
+On a Mac, start the backend with:
+
+```bash
+chmod +x scripts/start-mac.sh
+./scripts/start-mac.sh
+```
+
+Then open `http://YOUR_MAC_IP:3847/health` in the phone browser. If that page does not load, the app cannot connect either. Allow incoming connections for Node in the macOS firewall.
+
 ## Google login
 
 MEHFIL uses Google accounts only. There is no OTP, phone, SMS, or password login.

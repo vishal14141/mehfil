@@ -18,7 +18,7 @@ class SessionStore @Inject constructor(@ApplicationContext private val context: 
     private val apiUrlKey = stringPreferencesKey("api_url")
     val token: Flow<String?> = context.dataStore.data.map { it[tokenKey] }
     val apiUrl: Flow<String> = context.dataStore.data.map {
-        it[apiUrlKey]?.ifBlank { null } ?: com.mehfil.app.BuildConfig.API_BASE_URL
+        ApiUrl.normalize(it[apiUrlKey].orEmpty(), com.mehfil.app.BuildConfig.API_BASE_URL)
     }
 
     suspend fun save(token: String) {
@@ -26,7 +26,7 @@ class SessionStore @Inject constructor(@ApplicationContext private val context: 
     }
 
     suspend fun saveApiUrl(url: String) {
-        context.dataStore.edit { it[apiUrlKey] = url.trim().trimEnd('/') }
+        context.dataStore.edit { it[apiUrlKey] = ApiUrl.normalize(url) }
     }
 
     suspend fun clear() {

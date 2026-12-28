@@ -19,6 +19,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import java.util.concurrent.TimeUnit
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import javax.inject.Singleton
@@ -36,7 +37,7 @@ object AppModule {
         val auth = Interceptor { chain ->
             val token = runBlocking { sessionStore.token.first() }
             val apiUrl = runBlocking { sessionStore.apiUrl.first() }
-            val target = (apiUrl.trimEnd('/') + "/").toHttpUrlOrNull()
+            val target = (com.mehfil.app.data.local.ApiUrl.normalize(apiUrl).trimEnd('/') + "/").toHttpUrlOrNull()
             val original = chain.request()
             val rewritten = if (target == null) original else original.newBuilder()
                 .url(
@@ -52,6 +53,8 @@ object AppModule {
             chain.proceed(request)
         }
         return OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor(auth)
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             .build()
