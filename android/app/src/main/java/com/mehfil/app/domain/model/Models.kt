@@ -76,6 +76,7 @@ data class Member(
     val level: Int = 1,
     val vipLevel: Int = 0,
     val role: String = "member",
+    val online: Boolean = true,
 )
 
 data class HomeFeed(

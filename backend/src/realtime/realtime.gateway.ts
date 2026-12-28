@@ -13,13 +13,29 @@ import { DataSource } from 'typeorm';
 import { AddaEntity, ProcessedEventEntity, RoomMessageEntity, UserEntity } from '../database/entities';
 import { AddaService } from '../adda/adda.service';
 import { EconomyService } from '../economy/economy.service';
-import { createSlots, isStaff, publicRoom, releaseUser, resizeSlots, RoomRuntime, seatUser, setSlotMute } from './room-state';
+import {
+  createSlots,
+  expireHeldSeat,
+  isStaff,
+  markAway,
+  markOnline,
+  MIC_HOLD_MS,
+  promoteQueue,
+  publicRoom,
+  releaseUser,
+  resizeSlots,
+  restoreMic,
+  RoomRuntime,
+  seatUser,
+  setSlotMute,
+} from './room-state';
 
 @WebSocketGateway({ cors: { origin: '*' } })
 export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
   private rooms = new Map<string, RoomRuntime>();
   private sockets = new Map<string, { userId: string; addaId?: string }>();
+  private holdTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
     private readonly jwt: JwtService,
@@ -45,7 +61,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   handleDisconnect(client: Socket) {
     const meta = this.sockets.get(client.id);
-    if (meta?.addaId) this.leaveRoom(client, meta.addaId);
+    if (meta?.addaId) this.softAway(client, meta.addaId);
     this.sockets.delete(client.id);
   }
 
@@ -65,7 +81,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       if (room.slots.length !== Math.min(15, Math.max(4, adda.micCapacity || 15))) {
         resizeSlots(room, adda.unlockedMicSlots, adda.micCapacity);
       }
-      room.members.set(user.id, {
+      this.clearHold(adda.id, user.id);
+      markOnline(room, user.id, {
         socketId: client.id,
         username: user.username,
         photoUrl: user.photoUrl,
@@ -74,8 +91,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       client.join(adda.id);
       const meta = this.sockets.get(client.id);
       if (meta) meta.addaId = adda.id;
-      if (isStaff(role)) {
-        seatUser(room, user);
+      const restored = restoreMic(room, user);
+      if (restored === 'queued') {
+        this.server.to(adda.id).emit('mic_request', { requests: room.requests, userId: user.id, username: user.username });
       }
       const payload = publicRoom(room);
       this.server.to(adda.id).emit('member_joined', { ...payload, user: this.publicMember(user, role) });
@@ -102,7 +120,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   @SubscribeMessage('leave_adda')
   onLeave(@ConnectedSocket() client: Socket, @MessageBody() body: { addaId: string }) {
-    this.leaveRoom(client, body?.addaId);
+    this.hardLeave(client, body?.addaId);
+  }
+
+  @SubscribeMessage('room_away')
+  onAway(@ConnectedSocket() client: Socket, @MessageBody() body: { addaId: string }) {
+    this.softAway(client, body?.addaId);
   }
 
   @SubscribeMessage('send_message')
@@ -190,7 +213,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       if (isStaff(role)) {
         const slot = seatUser(room, user);
         if (!slot) {
-          this.fail(client, new Error('No free microphone seat'));
+          if (!room.requests.find((request) => request.userId === user.id)) {
+            room.requests.push({ userId: user.id, username: user.username });
+          }
+          const member = room.members.get(user.id);
+          if (member) member.micGranted = true;
+          this.server.to(adda.id).emit('mic_request', { requests: room.requests, userId: user.id, username: user.username });
+          this.broadcast(adda.id, room);
           return;
         }
         this.server.to(adda.id).emit('mic_accepted', { ...publicRoom(room), userId: user.id, slots: room.slots });
@@ -216,6 +245,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       const room = this.rooms.get(adda.id);
       if (!room) return;
       releaseUser(room, user.id);
+      this.promote(adda.id, room);
       this.broadcast(adda.id, room);
     } catch (error) {
       this.fail(client, error);
@@ -286,6 +316,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       const self = body.userId === actor.id;
       if (!self) await this.addas.requireRole(adda.id, actor.id, 'moderator');
       releaseUser(room, body.userId);
+      this.promote(adda.id, room);
       this.broadcast(adda.id, room);
     } catch (error) {
       this.fail(client, error);
@@ -307,6 +338,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       await this.dataSource.getRepository(AddaEntity).save(adda);
       const room = this.ensureRoom(adda.id, adda.unlockedMicSlots, adda.micCapacity);
       resizeSlots(room, adda.unlockedMicSlots, adda.micCapacity);
+      this.promote(adda.id, room);
       this.broadcast(adda.id, room, { unlockedMicSlots: adda.unlockedMicSlots });
     } catch (error) {
       this.fail(client, error);
@@ -337,9 +369,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       const room = this.rooms.get(adda.id);
       if (room) {
         const member = room.members.get(body.userId);
+        this.clearHold(adda.id, body.userId);
         releaseUser(room, body.userId);
         room.members.delete(body.userId);
-        if (member) {
+        this.promote(adda.id, room);
+        if (member?.socketId) {
           this.server.to(member.socketId).emit('user_banned', { userId: body.userId, addaId: adda.id });
           this.server.in(member.socketId).socketsLeave(adda.id);
         }
@@ -393,7 +427,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       const adda = body.addaId ? await this.addas.findAdda(body.addaId).catch(() => null) : null;
       const room = adda ? this.rooms.get(adda.id) : this.roomForUser(user.id);
       const target = room?.members.get(body.targetUserId);
-      if (!room || !target || body.targetUserId === user.id) return;
+      if (!room || !target?.online || !target.socketId || body.targetUserId === user.id) return;
       this.server.to(target.socketId).emit(event, {
         addaId: room.addaId,
         targetUserId: body.targetUserId,
@@ -418,25 +452,75 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   private requirePresent(addaId: string, userId: string) {
     const room = this.rooms.get(addaId);
-    if (!room?.members.has(userId)) {
+    const member = room?.members.get(userId);
+    if (!member?.online) {
       throw new Error('Join the Adda before using the microphone or chat');
     }
   }
 
-  private leaveRoom(client: Socket, addaId?: string) {
+  private softAway(client: Socket, addaId?: string) {
     const user: UserEntity = client.data.user;
     if (!user) return;
     const metaId = this.sockets.get(client.id)?.addaId;
     const room = (metaId && this.rooms.get(metaId)) || (addaId && this.rooms.get(addaId)) || undefined;
     if (!room) return;
     const member = room.members.get(user.id);
-    if (!member || member.socketId !== client.id) return;
-    room.members.delete(user.id);
-    releaseUser(room, user.id);
+    if (!member || (member.socketId && member.socketId !== client.id)) return;
+    markAway(room, user.id);
     client.leave(room.addaId);
-    this.server.to(room.addaId).emit('member_left', { ...publicRoom(room), userId: user.id });
     const meta = this.sockets.get(client.id);
     if (meta) meta.addaId = undefined;
+    this.server.to(room.addaId).emit('member_left', { ...publicRoom(room), userId: user.id, away: true });
+    this.broadcast(room.addaId, room);
+    if (room.slots.some((slot) => slot.userId === user.id)) {
+      this.scheduleHold(room.addaId, user.id);
+    }
+  }
+
+  private hardLeave(client: Socket, addaId?: string) {
+    const user: UserEntity = client.data.user;
+    if (!user) return;
+    const metaId = this.sockets.get(client.id)?.addaId;
+    const room = (metaId && this.rooms.get(metaId)) || (addaId && this.rooms.get(addaId)) || undefined;
+    if (!room) return;
+    const member = room.members.get(user.id);
+    if (member?.socketId && member.socketId !== client.id) return;
+    this.clearHold(room.addaId, user.id);
+    releaseUser(room, user.id);
+    room.members.delete(user.id);
+    this.promote(room.addaId, room);
+    client.leave(room.addaId);
+    this.server.to(room.addaId).emit('member_left', { ...publicRoom(room), userId: user.id, away: false });
+    const meta = this.sockets.get(client.id);
+    if (meta) meta.addaId = undefined;
+    this.broadcast(room.addaId, room);
+  }
+
+  private scheduleHold(addaId: string, userId: string) {
+    this.clearHold(addaId, userId);
+    const timer = setTimeout(() => {
+      this.holdTimers.delete(`${addaId}:${userId}`);
+      const room = this.rooms.get(addaId);
+      if (!room) return;
+      if (!expireHeldSeat(room, userId)) return;
+      this.promote(addaId, room);
+      this.broadcast(addaId, room);
+    }, MIC_HOLD_MS);
+    this.holdTimers.set(`${addaId}:${userId}`, timer);
+  }
+
+  private clearHold(addaId: string, userId: string) {
+    const key = `${addaId}:${userId}`;
+    const timer = this.holdTimers.get(key);
+    if (timer) clearTimeout(timer);
+    this.holdTimers.delete(key);
+  }
+
+  private promote(addaId: string, room: RoomRuntime) {
+    const seated = promoteQueue(room);
+    seated.forEach((userId) => {
+      this.server.to(addaId).emit('mic_accepted', { ...publicRoom(room), userId, slots: room.slots });
+    });
   }
 
   private ensureRoom(addaId: string, unlocked: number, capacity: number) {

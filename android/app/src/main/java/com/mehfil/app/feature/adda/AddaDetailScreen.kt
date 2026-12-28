@@ -57,6 +57,7 @@ fun AddaDetailScreen(
     onManage: (String) -> Unit,
     onShop: (String) -> Unit,
     onLeaderboard: (String) -> Unit,
+    onLeaveAdda: (String) -> Unit = { onBack() },
 ) {
     var detail by remember { mutableStateOf<AddaDetail?>(null) }
     var board by remember { mutableStateOf<LeaderboardResponse?>(null) }
@@ -187,7 +188,7 @@ fun AddaDetailScreen(
                     context.startActivity(Intent.createChooser(send, "Share Adda"))
                 }
                 Box(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFFF7A1A)).clickable(onClick = onBack).padding(vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFFF7A1A)).clickable { onLeaveAdda(adda.id) }.padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text("LEAVE ADDA", color = Color.White, fontWeight = FontWeight.Black) }
             }
