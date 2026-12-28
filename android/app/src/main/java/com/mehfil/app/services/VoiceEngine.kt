@@ -44,6 +44,17 @@ class VoiceEngine @Inject constructor(@ApplicationContext private val context: C
     var publishing: Boolean = false
         private set
     var onStatus: ((String) -> Unit)? = null
+    var onLevels: ((Map<String, Float>) -> Unit)? = null
+    private val levels = LinkedHashMap<String, Float>()
+    private val energy = LinkedHashMap<String, Double>()
+    private var polling = false
+    private val levelTick = object : Runnable {
+        override fun run() {
+            if (!polling) return
+            sampleLevels()
+            main.postDelayed(this, 220)
+        }
+    }
 
     fun bind(userId: String, emitter: (String, JSONObject) -> Unit) {
         myId = userId
@@ -53,6 +64,7 @@ class VoiceEngine @Inject constructor(@ApplicationContext private val context: C
     fun start(): Boolean {
         if (factory != null) {
             routeToSpeaker()
+            startLevelPoll()
             setStatus(if (publishing) liveLabel() else "Listening")
             return true
         }
@@ -82,6 +94,7 @@ class VoiceEngine @Inject constructor(@ApplicationContext private val context: C
             localTrack?.setEnabled(false)
             routeToSpeaker()
             setStatus("Listening")
+            startLevelPoll()
             true
         } catch (error: Exception) {
             setStatus("Voice error: ${error.message ?: "microphone unavailable"}")
@@ -170,6 +183,10 @@ class VoiceEngine @Inject constructor(@ApplicationContext private val context: C
         muted = false
         members = emptySet()
         speakers = emptySet()
+        polling = false
+        main.removeCallbacks(levelTick)
+        levels.clear()
+        onLevels = null
         runCatching {
             audio.mode = AudioManager.MODE_NORMAL
             audio.isSpeakerphoneOn = false
@@ -178,6 +195,54 @@ class VoiceEngine @Inject constructor(@ApplicationContext private val context: C
     }
 
     private fun liveLabel() = if (muted) "Muted" else "Live on mic"
+
+    private fun startLevelPoll() {
+        if (polling) return
+        polling = true
+        main.post(levelTick)
+    }
+
+    private fun sampleLevels() {
+        val me = myId
+        if (peers.isEmpty()) {
+            if (me != null) levels[me] = 0f
+            publishLevels()
+            return
+        }
+        peers.values.forEach { peer ->
+            peer.pc.getStats { report ->
+                var remote = 0f
+                var local = 0f
+                report.statsMap.values.forEach { stat ->
+                    val kind = stat.members["kind"]?.toString() ?: stat.members["mediaType"]?.toString()
+                    if (kind != null && kind != "audio") return@forEach
+                    val level = (stat.members["audioLevel"] as? Number)?.toFloat()
+                    val total = (stat.members["totalAudioEnergy"] as? Number)?.toDouble()
+                    val key = "${peer.id}:${stat.type}"
+                    val rising = if (total != null) {
+                        val previous = energy[key] ?: total
+                        energy[key] = total
+                        if (total - previous > 0.0008) 0.08f else 0f
+                    } else 0f
+                    val heard = maxOf(level ?: 0f, rising)
+                    when (stat.type) {
+                        "inbound-rtp" -> remote = maxOf(remote, heard)
+                        "media-source", "track", "outbound-rtp" -> local = maxOf(local, heard)
+                    }
+                }
+                main.post {
+                    levels[peer.id] = remote
+                    if (me != null) levels[me] = if (publishing && !muted) local else 0f
+                    publishLevels()
+                }
+            }
+        }
+    }
+
+    private fun publishLevels() {
+        val callback = onLevels ?: return
+        callback(levels.toMap())
+    }
 
     private fun shouldOffer(otherId: String): Boolean {
         val me = myId ?: return false

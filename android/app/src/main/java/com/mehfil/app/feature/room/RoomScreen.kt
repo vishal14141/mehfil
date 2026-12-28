@@ -20,6 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -158,6 +164,9 @@ fun RoomScreen(
     var role by remember { mutableStateOf("member") }
     var notice by remember { mutableStateOf<String?>(null) }
     var micPending by remember { mutableStateOf(false) }
+    var levels by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
+    var giftShow by remember { mutableStateOf<GiftShow?>(null) }
+    val leftAdda = remember { booleanArrayOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val staff = role in setOf("owner", "admin", "moderator")
@@ -191,6 +200,7 @@ fun RoomScreen(
                             username = row.optString("username").ifBlank { "Guest" },
                             photoUrl = row.optId("photoUrl"),
                             role = row.optString("role").ifBlank { "member" },
+                            online = row.optBoolean("online", true),
                         ),
                     )
                 }
@@ -229,6 +239,7 @@ fun RoomScreen(
         }
         runCatching { gifts = api.gifts() }
         voice.onStatus = { voiceStatus = it }
+        voice.onLevels = { levels = it }
         voice.bind(user.id) { event, payload ->
             payload.put("addaId", addaId)
             socket.emit(event, payload)
@@ -261,16 +272,20 @@ fun RoomScreen(
             }
             socket.on("member_left") { json ->
                 applyRoom(json)
-                push("Room", "Someone left the Adda", system = true)
+                val away = json.optBoolean("away", true)
+                push("Room", if (away) "Someone went offline" else "Someone left the Adda", system = true)
             }
             socket.on("receive_message") { json ->
                 val author = json.optJSONObject("metadata")?.optString("username").orEmpty().ifBlank { "Guest" }
                 push(author, json.optString("body"), mine = json.optId("userId") == user.id, system = json.optString("kind") == "gift")
             }
             socket.on("receive_gift") { json ->
-                val gift = json.optJSONObject("gift")?.optString("name").orEmpty().ifBlank { "Gift" }
+                val gift = json.optJSONObject("gift")
+                val giftName = gift?.optString("name").orEmpty().ifBlank { "Gift" }
+                val giftId = gift?.optString("id").orEmpty().ifBlank { gift?.optString("imageKey").orEmpty() }
                 val sender = json.optJSONObject("sender")?.optString("username").orEmpty().ifBlank { "Someone" }
-                push("Gift", "$sender sent $gift", system = true)
+                giftShow = GiftShow(UUID.randomUUID().toString(), giftId, giftName, sender)
+                push("Gift", "$sender sent $giftName", system = true)
             }
             socket.on("play_entry_effect") { json -> entry = json.optString("effectId").ifBlank { null } }
             socket.on("mic_request") { json ->
@@ -313,9 +328,10 @@ fun RoomScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            socket.emit("leave_adda", JSONObject().put("addaId", addaId))
+            if (!leftAdda[0]) socket.emit("room_away", JSONObject().put("addaId", addaId))
             socket.disconnect()
             voice.onStatus = null
+            voice.onLevels = null
             voice.stop()
         }
     }
@@ -371,7 +387,7 @@ fun RoomScreen(
             display.chunked(5).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     row.forEach { slot ->
-                        MicSeat(slot, slot.userId == user.id, Modifier.weight(1f)) {
+                        MicSeat(slot, slot.userId == user.id, (levels[slot.userId] ?: 0f) > 0.02f && !slot.muted, Modifier.weight(1f)) {
                             when {
                                 slot.locked && admin -> socket.emit("mic_unlock", JSONObject().put("addaId", addaId))
                                 slot.userId == user.id -> {
@@ -486,9 +502,19 @@ fun RoomScreen(
                     Text("Gift", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
-            if (staff) {
-                TextButton(onClick = { announcementDraft = announcement; announceOpen = true }) { Text("Edit announcement", color = Color(0xFFFFE08A)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (staff) {
+                    TextButton(onClick = { announcementDraft = announcement; announceOpen = true }) { Text("Edit announcement", color = Color(0xFFFFE08A)) }
+                }
+                TextButton(onClick = {
+                    leftAdda[0] = true
+                    socket.emit("leave_adda", JSONObject().put("addaId", addaId))
+                    onExit()
+                }) { Text("Leave Adda", color = Color(0xFFFFE08A), fontWeight = FontWeight.Bold) }
             }
+        }
+        giftShow?.let { show ->
+            GiftAnimationOverlay(show) { if (giftShow?.id == show.id) giftShow = null }
         }
     }
 
@@ -532,7 +558,7 @@ fun RoomScreen(
                     if (people.isEmpty()) Text("Members appear here once they join.", color = Muted)
                     people.forEach { member ->
                         val seated = slots.any { it.userId == member.userId }
-                        Text("${member.username} · ${member.role}${if (seated) " · on mic" else ""}", modifier = Modifier.padding(top = 8.dp))
+                        Text("${member.username} · ${member.role}${if (!member.online) " · Offline" else ""}${if (seated) " · on mic" else ""}", modifier = Modifier.padding(top = 8.dp))
                         if (staff && member.userId != user.id) {
                             Row {
                                 if (!seated) {
@@ -593,14 +619,33 @@ private fun RoomIcon(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MicSeat(slot: MicUi, self: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MicSeat(slot: MicUi, self: Boolean, speaking: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val pulse = rememberInfiniteTransition(label = "mic")
+    val ring by pulse.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(520),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "ring",
+    )
     Column(modifier.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+            if (speaking) {
+                Box(
+                    Modifier
+                        .size((62f * ring).dp)
+                        .clip(CircleShape)
+                        .border(3.dp, Color(0xFF7CFFB2).copy(alpha = 0.85f), CircleShape),
+                )
+            }
         Box(
             Modifier
                 .size(54.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(if (slot.userId != null) Color(0xFFD7ECFF) else Color(0xFFB9DCFF))
-                .border(2.dp, if (slot.userId != null && !slot.muted) Color.White else Color(0xFFE7F4FF), RoundedCornerShape(14.dp))
+                .background(if (speaking) Color(0xFFE7FFF1) else if (slot.userId != null) Color(0xFFD7ECFF) else Color(0xFFB9DCFF))
+                .border(2.dp, if (speaking) Color(0xFF3DDC84) else if (slot.userId != null && !slot.muted) Color.White else Color(0xFFE7F4FF), RoundedCornerShape(14.dp))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -610,6 +655,7 @@ private fun MicSeat(slot: MicUi, self: Boolean, modifier: Modifier, onClick: () 
                 slot.muted -> Icon(Icons.Filled.MicOff, contentDescription = "Muted", tint = Danger)
                 else -> Text((slot.username ?: "M").take(1).uppercase(), color = Color(0xFF16325C), fontWeight = FontWeight.Bold)
             }
+        }
         }
         Text(
             when {

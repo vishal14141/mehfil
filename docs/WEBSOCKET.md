@@ -5,10 +5,11 @@ Connect to `http://127.0.0.1:3847` with `auth: { token }`.
 ## Client to server
 
 - `join_adda` `{ addaId, password?, eventId }`
-- `leave_adda` `{ addaId }`
+- `leave_adda` `{ addaId }` — leave the Adda. The next visit needs a fresh microphone request.
+- `room_away` `{ addaId }` — step out without leaving. The member shows offline and keeps the mic for 1 minute.
 - `send_message` `{ addaId, text, mentions, eventId }`
 - `send_gift` `{ addaId, recipientId, giftId, quantity, eventId }`
-- `mic_request` `{ addaId }` — members queue; hosts, admins, and moderators sit immediately
+- `mic_request` `{ addaId }` — joining lets a member chat. The microphone still needs a request. Hosts, admins, and moderators sit immediately when a seat is free, otherwise they wait in the queue.
 - `mic_leave` `{ addaId }`
 - `mic_accepted` `{ addaId, userId, slot? }`
 - `mic_rejected` `{ addaId, userId }`
@@ -31,4 +32,4 @@ Connect to `http://127.0.0.1:3847` with `auth: { token }`.
 - `mic_request`, `mic_accepted`, `mic_rejected`, `mic_muted`, `mic_unmuted`
 - `error_event`
 
-Hosts are seated on the first open microphone when they join. Members hear seated speakers through the WebRTC relay. Duplicate `eventId` values are ignored through `processed_events`.
+Joining does not take a microphone. Going back marks the member offline and holds their seat for 1 minute. Returning inside that visit restores the seat, or queues them if every open seat is taken. Leaving the Adda clears that microphone grant. Members hear seated speakers through the WebRTC relay. Duplicate `eventId` values are ignored through `processed_events`.

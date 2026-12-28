@@ -146,7 +146,24 @@ class MainActivity : ComponentActivity() {
                             composable(Routes.Settings) { SettingsScreen(api) { nav.popBackStack() } }
                             composable(Routes.Adda, listOf(navArgument("id") { type = NavType.StringType })) {
                                 val id = it.arguments?.getString("id").orEmpty()
-                                AddaDetailScreen(id, api, { nav.popBackStack() }, { nav.navigate(Routes.room(id)) }, { nav.navigate(Routes.manage(id)) }, { nav.navigate(Routes.shop(id)) }, { nav.navigate(Routes.leaderboard(id)) })
+                                AddaDetailScreen(
+                                    id,
+                                    api,
+                                    { nav.popBackStack() },
+                                    { nav.navigate(Routes.room(id)) },
+                                    { nav.navigate(Routes.manage(id)) },
+                                    { nav.navigate(Routes.shop(id)) },
+                                    { nav.navigate(Routes.leaderboard(id)) },
+                                ) { addaId ->
+                                    scope.launch {
+                                        val token = sessionStore.token.first().orEmpty()
+                                        val serverUrl = sessionStore.apiUrl.first()
+                                        socket.connect(token, serverUrl) {
+                                            socket.emit("leave_adda", org.json.JSONObject().put("addaId", addaId))
+                                        }
+                                        nav.popBackStack()
+                                    }
+                                }
                             }
                             composable(Routes.Room, listOf(navArgument("id") { type = NavType.StringType })) {
                                 val id = it.arguments?.getString("id").orEmpty()
